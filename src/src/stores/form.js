@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import dayjs from 'dayjs'
 import { useSessionStore } from './session'
 import { DEFAULT_SUBSIDY_PER_DAY } from '@/utils/constants'
@@ -15,7 +15,7 @@ export const useFormStore = defineStore('form', () => {
 
   // ─── 计算属性：出差天数 ───
   // 按出差段分段计算：出京-回京配对，每段含首尾，多段累加
-  const tripDays = computed(() => {
+  const autoTripDays = computed(() => {
     const session = useSessionStore()
     // 篩选交通费发票（category === '01'），排除行程单
     const transportInvoices = session.invoices.filter(
@@ -92,6 +92,28 @@ export const useFormStore = defineStore('form', () => {
     }, 0)
 
     return totalDays
+  })
+
+  // ─── 手动覆盖：用户可修改系统算出的天数；null 表示使用自动计算 ───
+  const tripDaysManual = ref(null)
+  const tripDays = computed(() =>
+    tripDaysManual.value === null ? autoTripDays.value : tripDaysManual.value
+  )
+  const isTripDaysOverridden = computed(() => tripDaysManual.value !== null)
+
+  function setTripDays(value) {
+    const n = Number(value)
+    tripDaysManual.value =
+      value === null || value === '' || Number.isNaN(n) ? null : Math.max(0, Math.round(n))
+  }
+
+  function resetTripDays() {
+    tripDaysManual.value = null
+  }
+
+  // 重新识别 / 发票变化后自动天数会变，清掉手动覆盖回到自动
+  watch(autoTripDays, () => {
+    tripDaysManual.value = null
   })
 
   // ─── Fallback：最早~最晚日期计算天数 ───
@@ -237,6 +259,7 @@ export const useFormStore = defineStore('form', () => {
     agencyFee.value = 0
     prepaidAmount.value = 0
     subsidyPerDay.value = DEFAULT_SUBSIDY_PER_DAY
+    tripDaysManual.value = null
   }
 
   return {
@@ -249,6 +272,8 @@ export const useFormStore = defineStore('form', () => {
     subsidyPerDay,
     // 计算属性
     tripDays,
+    autoTripDays,
+    isTripDaysOverridden,
     subsidy,
     transportTotal,
     taxiStationTotal,
@@ -266,6 +291,8 @@ export const useFormStore = defineStore('form', () => {
     supplementAmount,
     refundAmount,
     // 方法
-    resetForm
+    resetForm,
+    setTripDays,
+    resetTripDays
   }
 })

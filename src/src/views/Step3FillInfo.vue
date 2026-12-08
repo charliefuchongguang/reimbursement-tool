@@ -88,14 +88,35 @@
         </el-row>
       </div>
 
-      <!-- 自动计算（只读展示） -->
+      <!-- 出差补助（天数自动计算，可手动修改） -->
       <div class="section-card">
-        <div class="section-title">自动计算</div>
+        <div class="section-title">出差补助（可修改）</div>
 
         <!-- 出差补助 -->
         <div class="calc-row">
           <span class="calc-label">出差天数</span>
-          <span class="calc-value">{{ formStore.tripDays }} 天</span>
+          <el-input-number
+            :model-value="formStore.tripDays"
+            :min="0"
+            :precision="0"
+            :step="1"
+            size="small"
+            controls-position="right"
+            class="days-input"
+            @change="formStore.setTripDays"
+          />
+          <span class="calc-hint">
+            天（自动计算 {{ formStore.autoTripDays }} 天）
+            <el-button
+              v-if="formStore.isTripDaysOverridden"
+              link
+              type="primary"
+              size="small"
+              @click="formStore.resetTripDays()"
+            >
+              恢复自动
+            </el-button>
+          </span>
         </div>
         <div class="calc-row">
           <span class="calc-label">补助标准（元/天）</span>
@@ -513,6 +534,11 @@ defineExpose({
 /* 补助标准输入框 */
 .subsidy-input {
   width: 130px;
+}
+
+/* 出差天数输入框 */
+.days-input {
+  width: 110px;
 }
 
 /* 合计行 */
